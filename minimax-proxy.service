@@ -1,0 +1,13 @@
+[Unit]
+Description=MiniMax OpenAI-Completions Proxy
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node /opt/minimax-proxy/minimax-proxy.mjs
+Restart=always
+RestartSec=5
+Environment=MINIMAX_PROXY_PORT=18800
+
+[Install]
+WantedBy=multi-user.target
