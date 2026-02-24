@@ -60,14 +60,19 @@ function fixRequestMessages(body) {
 
   // Fix 3: coalesce consecutive same-role messages
   // MiniMax may reject conversations with consecutive messages from the same role.
+  // SKIP tool messages (each has a unique tool_call_id that must be preserved)
+  // SKIP assistant messages that carry tool_calls (merging destroys the tool_calls array)
   for (let i = body.messages.length - 1; i > 0; i--) {
-    if (body.messages[i].role === body.messages[i - 1].role) {
-      const content1 = typeof body.messages[i - 1].content === 'string' ? body.messages[i - 1].content : JSON.stringify(body.messages[i - 1].content);
-      const content2 = typeof body.messages[i].content === 'string' ? body.messages[i].content : JSON.stringify(body.messages[i].content);
-      body.messages[i - 1].content = content1 + '\n\n' + content2;
-      body.messages.splice(i, 1);
-      fixes.push('coalesce-' + body.messages[i - 1]?.role);
-    }
+    const cur = body.messages[i];
+    const prev = body.messages[i - 1];
+    if (cur.role !== prev.role) continue;
+    if (cur.role === 'tool' || prev.role === 'tool') continue;
+    if (cur.tool_calls || prev.tool_calls) continue;
+    const content1 = typeof prev.content === 'string' ? prev.content : JSON.stringify(prev.content);
+    const content2 = typeof cur.content === 'string' ? cur.content : JSON.stringify(cur.content);
+    prev.content = content1 + '\n\n' + content2;
+    body.messages.splice(i, 1);
+    fixes.push('coalesce-' + prev.role);
   }
 
   if (fixes.length > 0) {
